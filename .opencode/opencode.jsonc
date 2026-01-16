@@ -1,0 +1,31 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    // GitHub MCP 工具权限
+    "github_get_file_contents": "allow",
+    "github_search_repositories": "allow",
+    "github_search_code": "allow",
+    "github_search_issues": "allow",
+    "github_search_users": "allow",
+    "github_get_issue": "allow",
+    "github_list_issues": "allow",
+    "context7*": "allow",
+    // Obsidian 工具权限（已注释，可在需要时启用）
+    //"obsidian_list_vault_files": "allow",
+    //"obsidian_get_vault_file": "allow",
+    //"obsidian_search_vault_smart": "deny",
+    //"obsidian_patch_vault_file": "allow",
+    //"obsidian_create_vault_file": "deny",
+    // Skill 权限
+    "skill": {
+      "skill-creator": "allow",
+      "pdf": "deny",
+      "document-converter": "allow",
+      "github-project-search": "allow",
+      "opencode-update-collector": "allow",
+      "agent-helper": "allow",
+      "opencode-info-validator": "allow",
+      "knowledge-base-guardian": "allow"
+    }
+  }
+}
