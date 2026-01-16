@@ -1799,6 +1799,33 @@ export const zh: TranslationTree = {
 					openInObsidian: "在Obsidian中打开",
 				},
 			},
+			appleCalendar: {
+				header: "Apple 日历 (iCloud)",
+				description: "使用 CalDAV 协议连接 iCloud 日历",
+				connect: "连接 Apple 日历",
+				disconnect: "断开连接",
+				refresh: "刷新",
+				connected: "已连接",
+				notConnected: "未连接",
+				username: {
+					name: "Apple ID",
+					placeholder: "your-apple-id@icloud.com",
+					description: "您的 iCloud 电子邮件地址",
+				},
+				password: {
+					name: "App 专用密码",
+					placeholder: "xxxx-xxxx-xxxx-xxxx",
+					description:
+						"在 appleid.apple.com → 登录和安全 → App 专用密码 中生成",
+				},
+				calendars: {
+					name: "选择日历",
+					description: "选择要显示的日历",
+				},
+				setupGuide: "查看 Apple 日历设置指南",
+				helpText:
+					"连接您的 iCloud 日历以同步事件。需要在 Apple ID 设置中获取 App 专用密码。",
+			},
 			httpApi: {
 				header: "HTTP API",
 				description: "启用HTTP API进行外部集成和自动化。",
@@ -2034,6 +2061,15 @@ export const zh: TranslationTree = {
 	notices: {
 		languageChanged: "语言已更改为{language}。",
 		exportTasksFailed: "导出任务为ICS文件失败",
+		// Apple Calendar notices
+		appleCalendar: {
+			connected: "Apple 日历连接成功",
+			disconnected: "已断开 Apple 日历连接",
+			refreshSuccess: "Apple 日历已刷新",
+			refreshFailed: "刷新 Apple 日历失败",
+			authFailed: "Apple 日历认证失败。请检查您的凭据。",
+			connectionFailed: "连接 Apple 日历失败",
+		},
 		icsNoteCreatedSuccess: "笔记成功创建",
 		icsCreationModalOpenFailed: "打开创建模式失败",
 		icsNoteLinkSuccess: "关联的笔记 \"{fileName}\" to ICS event",

@@ -405,6 +405,12 @@ export const DEFAULT_SETTINGS: TaskNotesSettings = {
 	enabledMicrosoftCalendars: [],
 	// Microsoft Calendar sync tokens (delta links for incremental sync)
 	microsoftCalendarSyncTokens: {},
+	// Apple Calendar (iCloud CalDAV) settings
+	appleUsername: "",
+	applePassword: "",
+	enableAppleCalendar: false,
+	enabledAppleCalendars: [],
+	appleCalendarSyncTokens: {},
 	// Google Calendar task export settings
 	googleCalendarExport: DEFAULT_GOOGLE_CALENDAR_EXPORT,
 };

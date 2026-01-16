@@ -94,6 +94,7 @@ import { CURRENT_VERSION, RELEASE_NOTES_BUNDLE } from "./releaseNotes";
 import { OAuthService } from "./services/OAuthService";
 import { GoogleCalendarService } from "./services/GoogleCalendarService";
 import { MicrosoftCalendarService } from "./services/MicrosoftCalendarService";
+import { AppleCalendarService } from "./services/AppleCalendarService";
 import { LicenseService } from "./services/LicenseService";
 import { CalendarProviderRegistry } from "./services/CalendarProvider";
 import { TaskCalendarSyncService } from "./services/TaskCalendarSyncService";
@@ -211,6 +212,9 @@ export default class TaskNotesPlugin extends Plugin {
 
 	// Microsoft Calendar service
 	microsoftCalendarService: MicrosoftCalendarService;
+
+	// Apple Calendar service (iCloud CalDAV)
+	appleCalendarService: AppleCalendarService;
 
 	// Calendar provider registry for abstraction
 	calendarProviderRegistry: CalendarProviderRegistry;
@@ -432,11 +436,13 @@ export default class TaskNotesPlugin extends Plugin {
 		this.oauthService = new OAuthService(this);
 		this.googleCalendarService = new GoogleCalendarService(this, this.oauthService);
 		this.microsoftCalendarService = new MicrosoftCalendarService(this, this.oauthService);
+		this.appleCalendarService = new AppleCalendarService(this);
 
 		// Initialize calendar provider registry and register calendar providers
 		this.calendarProviderRegistry = new CalendarProviderRegistry();
 		this.calendarProviderRegistry.register(this.googleCalendarService);
 		this.calendarProviderRegistry.register(this.microsoftCalendarService);
+		this.calendarProviderRegistry.register(this.appleCalendarService);
 
 		// Early registration attempt for Bases integration
 		if (this.settings?.enableBases && !this.basesRegistered) {

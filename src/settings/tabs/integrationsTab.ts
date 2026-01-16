@@ -751,6 +751,229 @@ export function renderIntegrationsTab(
 	// Initial render
 	renderMicrosoftCalendarCard();
 
+	// Apple Calendar (iCloud CalDAV) Section
+	const appleCalendarContainer = container.createDiv("apple-calendar-integration-container");
+
+	const renderAppleCalendarCard = async () => {
+		appleCalendarContainer.empty();
+
+		const isConnected = plugin.appleCalendarService?.isConnected() ?? false;
+
+		if (isConnected) {
+			// Connected state card
+			const calendars = plugin.appleCalendarService.getAvailableCalendars();
+
+			// Create calendar toggles
+			const calendarTogglesContainer = document.createElement("div");
+			calendarTogglesContainer.className = "tasknotes-calendar-toggles";
+
+			for (const cal of calendars) {
+				const isEnabled =
+					plugin.settings.enabledAppleCalendars.length === 0 ||
+					plugin.settings.enabledAppleCalendars.includes(cal.id);
+
+				const toggleRow = document.createElement("div");
+				toggleRow.className = "tasknotes-calendar-toggle-row";
+				toggleRow.style.cssText =
+					"display: flex; align-items: center; gap: 8px; padding: 4px 0;";
+
+				const colorDot = document.createElement("span");
+				colorDot.style.cssText = `
+					width: 12px;
+					height: 12px;
+					border-radius: 50%;
+					background-color: ${cal.backgroundColor || "#007AFF"};
+					flex-shrink: 0;
+				`;
+
+				const label = document.createElement("span");
+				label.textContent = cal.summary;
+				label.style.flex = "1";
+
+				const toggle = createCardToggle(isEnabled, async (value) => {
+					if (value) {
+						if (!plugin.settings.enabledAppleCalendars.includes(cal.id)) {
+							plugin.settings.enabledAppleCalendars.push(cal.id);
+						}
+					} else {
+						plugin.settings.enabledAppleCalendars =
+							plugin.settings.enabledAppleCalendars.filter((id) => id !== cal.id);
+					}
+					save();
+					await plugin.appleCalendarService?.refresh();
+				});
+
+				toggleRow.appendChild(colorDot);
+				toggleRow.appendChild(label);
+				toggleRow.appendChild(toggle);
+				calendarTogglesContainer.appendChild(toggleRow);
+			}
+
+			createCard(appleCalendarContainer, {
+				collapsible: true,
+				defaultCollapsed: false,
+				colorIndicator: {
+					color: "#007AFF", // Apple blue
+				},
+				header: {
+					primaryText: translate("settings.integrations.appleCalendar.header"),
+					secondaryText: "CalDAV Connection",
+					meta: [createStatusBadge(translate("settings.integrations.appleCalendar.connected"), "active")],
+				},
+				content: {
+					sections: [
+						{
+							rows: [
+								{
+									label: translate("settings.integrations.appleCalendar.calendars.name") + ":",
+									input: calendarTogglesContainer,
+									fullWidth: true,
+								},
+							],
+						},
+					],
+				},
+				actions: {
+					buttons: [
+						{
+							text: translate("settings.integrations.appleCalendar.refresh"),
+							icon: "refresh-cw",
+							variant: "default",
+							onClick: async () => {
+								try {
+									await plugin.appleCalendarService?.manualRefresh();
+									new Notice(translate("notices.appleCalendar.refreshSuccess"));
+								} catch (error) {
+									console.error("Failed to refresh:", error);
+									new Notice(translate("notices.appleCalendar.refreshFailed"));
+								}
+							},
+						},
+						{
+							text: translate("settings.integrations.appleCalendar.disconnect"),
+							icon: "log-out",
+							variant: "warning",
+							onClick: async () => {
+								plugin.appleCalendarService?.destroy();
+								plugin.settings.enableAppleCalendar = false;
+								plugin.settings.appleUsername = "";
+								plugin.settings.applePassword = "";
+								plugin.settings.enabledAppleCalendars = [];
+								plugin.settings.appleCalendarSyncTokens = {};
+								save();
+								new Notice(translate("notices.appleCalendar.disconnected"));
+								renderAppleCalendarCard();
+							},
+						},
+					],
+				},
+			});
+		} else {
+			// Disconnected state card
+			const helpText = document.createElement("div");
+			helpText.className = "tasknotes-calendar-help";
+			helpText.innerHTML = translate("settings.integrations.appleCalendar.helpText");
+
+			// Create credential input fields
+			const usernameInput = createCardInput(
+				"text",
+				translate("settings.integrations.appleCalendar.username.placeholder"),
+				plugin.settings.appleUsername
+			);
+			usernameInput.addEventListener("blur", () => {
+				plugin.settings.appleUsername = usernameInput.value.trim();
+				save();
+			});
+
+			const passwordInput = createCardInput(
+				"text",
+				translate("settings.integrations.appleCalendar.password.placeholder"),
+				plugin.settings.applePassword
+			);
+			passwordInput.type = "password"; // Override to password type
+			passwordInput.addEventListener("blur", () => {
+				plugin.settings.applePassword = passwordInput.value.trim();
+				save();
+			});
+
+			// Password help text
+			const passwordHelp = document.createElement("div");
+			passwordHelp.className = "tasknotes-input-help";
+			passwordHelp.style.cssText = "font-size: 0.85em; color: var(--text-muted); margin-top: 4px;";
+			passwordHelp.textContent = translate("settings.integrations.appleCalendar.password.description");
+
+			createCard(appleCalendarContainer, {
+				collapsible: true,
+				defaultCollapsed: false,
+				colorIndicator: {
+					color: "#A3A3A3", // Gray for disconnected
+				},
+				header: {
+					primaryText: translate("settings.integrations.appleCalendar.header"),
+					secondaryText: "CalDAV Connection",
+					meta: [createStatusBadge(translate("settings.integrations.appleCalendar.notConnected"), "inactive")],
+				},
+				content: {
+					sections: [
+						{
+							rows: [{ label: "Info:", input: helpText, fullWidth: true }],
+						},
+						{
+							rows: [
+								{
+									label: translate("settings.integrations.appleCalendar.username.name") + ":",
+									input: usernameInput,
+								},
+								{
+									label: translate("settings.integrations.appleCalendar.password.name") + ":",
+									input: passwordInput,
+								},
+								{
+									label: "",
+									input: passwordHelp,
+									fullWidth: true,
+								},
+							],
+						},
+					],
+				},
+				actions: {
+					buttons: [
+						{
+							text: translate("settings.integrations.appleCalendar.connect"),
+							icon: "link",
+							variant: "primary",
+							onClick: async () => {
+								const username = plugin.settings.appleUsername;
+								const password = plugin.settings.applePassword;
+
+								if (!username || !password) {
+									new Notice("Please enter your Apple ID and app-specific password");
+									return;
+								}
+
+								try {
+									plugin.settings.enableAppleCalendar = true;
+									save();
+									await plugin.appleCalendarService?.initialize();
+									new Notice(translate("notices.appleCalendar.connected"));
+									renderAppleCalendarCard();
+								} catch (error) {
+									console.error("Failed to connect:", error);
+									plugin.settings.enableAppleCalendar = false;
+									save();
+								}
+							},
+						},
+					],
+				},
+			});
+		}
+	};
+
+	// Initial render
+	renderAppleCalendarCard();
+
 	// Google Calendar Task Export Section
 	createSettingGroup(
 		container,

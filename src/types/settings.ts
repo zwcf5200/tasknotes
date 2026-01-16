@@ -235,6 +235,12 @@ export interface TaskNotesSettings {
 	enabledMicrosoftCalendars: string[]; // Array of calendar IDs that should be displayed
 	// Microsoft Calendar sync tokens (delta links for incremental sync)
 	microsoftCalendarSyncTokens: Record<string, string>; // Maps calendar ID to delta link
+	// Apple Calendar (iCloud CalDAV) settings
+	appleUsername: string; // Apple ID email
+	applePassword: string; // App-specific password
+	enableAppleCalendar: boolean;
+	enabledAppleCalendars: string[]; // Array of calendar URLs that should be displayed
+	appleCalendarSyncTokens: Record<string, string>; // Maps calendar URL to CTag
 	// Google Calendar task export settings
 	googleCalendarExport: GoogleCalendarExportSettings;
 }

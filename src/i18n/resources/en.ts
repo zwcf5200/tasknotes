@@ -1710,6 +1710,33 @@ export const en: TranslationTree = {
 					serviceUnavailable: "Auto export service not available",
 				},
 			},
+			appleCalendar: {
+				header: "Apple Calendar (iCloud)",
+				description: "Connect to iCloud Calendar using CalDAV protocol",
+				connect: "Connect Apple Calendar",
+				disconnect: "Disconnect",
+				refresh: "Refresh",
+				connected: "Connected",
+				notConnected: "Not Connected",
+				username: {
+					name: "Apple ID",
+					placeholder: "your-apple-id@icloud.com",
+					description: "Your iCloud email address",
+				},
+				password: {
+					name: "App-Specific Password",
+					placeholder: "xxxx-xxxx-xxxx-xxxx",
+					description:
+						"Generate at appleid.apple.com → Sign-In and Security → App-Specific Passwords",
+				},
+				calendars: {
+					name: "Select Calendars",
+					description: "Choose which calendars to display",
+				},
+				setupGuide: "View Apple Calendar Setup Guide",
+				helpText:
+					"Connect your iCloud calendar to sync events. Requires an app-specific password from your Apple ID settings.",
+			},
 			googleCalendarExport: {
 				header: "Export Tasks to Google Calendar",
 				description:
@@ -2083,6 +2110,15 @@ export const en: TranslationTree = {
 	notices: {
 		languageChanged: "Language changed to {language}.",
 		exportTasksFailed: "Failed to export tasks as ICS file",
+		// Apple Calendar notices
+		appleCalendar: {
+			connected: "Apple Calendar connected successfully",
+			disconnected: "Disconnected from Apple Calendar",
+			refreshSuccess: "Apple Calendar refreshed",
+			refreshFailed: "Failed to refresh Apple Calendar",
+			authFailed: "Apple Calendar authentication failed. Please check your credentials.",
+			connectionFailed: "Failed to connect to Apple Calendar",
+		},
 		// ICS Event Info Modal notices
 		icsNoteCreatedSuccess: "Note created successfully",
 		icsCreationModalOpenFailed: "Failed to open creation modal",
