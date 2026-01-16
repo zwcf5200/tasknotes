@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
 const CSS_FILES = [
@@ -80,6 +80,11 @@ const REMAINING_STYLES = ``;
 function buildCSS() {
     console.log('Building CSS...');
     
+    // Ensure dist directory exists
+    if (!existsSync('dist')) {
+        mkdirSync('dist', { recursive: true });
+    }
+    
     let combinedCSS = MAIN_CSS_TEMPLATE;
     
     // Read and concatenate each CSS file
@@ -103,17 +108,26 @@ function buildCSS() {
     // Add the remaining modal styles
     combinedCSS += REMAINING_STYLES;
     
-    // Write the combined CSS to styles.css
+    // Write the combined CSS to dist/styles.css
     try {
-        writeFileSync('styles.css', combinedCSS);
-        console.log('[OK] Built styles.css successfully');
+        writeFileSync('dist/styles.css', combinedCSS);
+        console.log('[OK] Built dist/styles.css successfully');
         
         // Count lines for reference
         const lineCount = combinedCSS.split('\n').length;
         console.log(`[OK] Generated ${lineCount} lines of CSS`);
         
     } catch (error) {
-        console.error('[ERROR] Error writing styles.css:', error.message);
+        console.error('[ERROR] Error writing dist/styles.css:', error.message);
+        process.exit(1);
+    }
+    
+    // Copy manifest.json to dist
+    try {
+        copyFileSync('manifest.json', 'dist/manifest.json');
+        console.log('[OK] Copied manifest.json to dist/');
+    } catch (error) {
+        console.error('[ERROR] Error copying manifest.json:', error.message);
         process.exit(1);
     }
 }

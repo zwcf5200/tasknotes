@@ -105,10 +105,14 @@ const context = await esbuild.context({
 	logLevel: "info",
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
-	outfile: "main.js",
+	outfile: "dist/main.js",
 	minify: prod,
 	define,
 	plugins: [markdownPlugin],
+	// Alias cross-fetch to use Obsidian's requestUrl for CORS bypass
+	alias: {
+		"cross-fetch": "./src/shims/cross-fetch.ts",
+	},
 });
 
 if (prod) {

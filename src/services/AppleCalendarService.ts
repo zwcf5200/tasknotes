@@ -3,6 +3,9 @@
  *
  * Provides integration with iCloud Calendar using CalDAV protocol.
  * Uses app-specific passwords for authentication.
+ *
+ * Note: CORS is bypassed via esbuild alias that replaces cross-fetch
+ * with a shim using Obsidian's requestUrl API.
  */
 
 import { Notice } from "obsidian";
