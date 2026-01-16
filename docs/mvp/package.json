@@ -1,0 +1,32 @@
+{
+	"name": "tasknotes-caldav-mvp",
+	"version": "0.1.0",
+	"description": "MVP for testing CalDAV integration with iCloud Calendar",
+	"type": "module",
+	"main": "dist/index.js",
+	"scripts": {
+		"build": "tsc",
+		"test": "node dist/index.js",
+		"test:list": "node dist/list-calendars.js",
+		"test:read": "node dist/read-events.js",
+		"test:create": "node dist/create-event.js",
+		"test:sync": "node dist/sync-test.js",
+		"dev": "tsx src/index.ts"
+	},
+	"keywords": [
+		"caldav",
+		"icloud",
+		"calendar"
+	],
+	"author": "",
+	"license": "MIT",
+	"dependencies": {
+		"tsdav": "^2.1.4",
+		"dotenv": "^16.4.5"
+	},
+	"devDependencies": {
+		"@types/node": "^20.11.0",
+		"tsx": "^4.7.0",
+		"typescript": "^5.3.3"
+	}
+}
