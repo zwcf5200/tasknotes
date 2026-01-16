@@ -75,16 +75,28 @@ export class CalDAVTester {
 		const calendars = await this.client.listCalendars();
 
 		console.log("Calendars:");
-		calendars.forEach((cal, index) => {
+		calendars.forEach((cal: any, index: number) => {
 			console.log(`  ${index + 1}. ${cal.displayName} ${cal.isPrimary ? "(Primary)" : ""}`);
 			console.log(`     HREF: ${cal.href}`);
 			if (cal.color) {
 				console.log(`     Color: ${cal.color}`);
 			}
+			console.log(`     Components: ${cal.components?.join(", ") || "N/A"}`);
 		});
 		console.log();
 
-		return calendars[0]; // Use first calendar for testing
+		// 选择支持 VEVENT 的日历
+		const eventCalendars = calendars.filter(
+			(cal: any) => cal.components?.includes("VEVENT")
+		);
+
+		if (eventCalendars.length === 0) {
+			throw new Error("No calendar supporting VEVENT found");
+		}
+
+		console.log(`  Using calendar: ${eventCalendars[0].displayName} for event tests\n`);
+
+		return eventCalendars; // Return calendars that support VEVENT
 	}
 
 	/**

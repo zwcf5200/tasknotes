@@ -9,6 +9,7 @@ interface Calendar {
 	description?: string;
 	color?: string;
 	isPrimary: boolean;
+	components: string[];
 }
 
 interface Event {
@@ -71,11 +72,12 @@ export class CalDAVClient {
 		const calendars = await this.client.fetchCalendars();
 
 		const formattedCalendars: Calendar[] = calendars.map((cal: any) => ({
-			href: cal.href,
+			href: cal.url,
 			displayName: cal.displayName || "Untitled",
 			description: cal.description,
-			color: cal.color,
+			color: cal.calendarColor,
 			isPrimary: cal.isPrimary || false,
+			components: cal.components || [],
 		}));
 
 		console.log(`✅ Found ${formattedCalendars.length} calendar(s)\n`);
@@ -101,24 +103,73 @@ export class CalDAVClient {
 		endTime.setDate(now.getDate() + timeRangeDays); // Next N days
 
 		const events = await this.client.fetchCalendarObjects({
-			calendarUrl: calendarHref,
+			calendar: { url: calendarHref },
 			timeRange: {
-				start: startTime,
-				end: endTime,
+				start: startTime.toISOString(),
+				end: endTime.toISOString(),
 			},
 		});
 
 		console.log(`✅ Found ${events.length} event(s)\n`);
 
-		return events.map((e: any) => ({
-			uid: e.uid,
-			summary: e.summary || "No title",
-			description: e.description,
-			start: new Date(e.start),
-			end: new Date(e.end),
-			location: e.location,
-			status: e.status,
-		}));
+		return events.map((e: any) => this.parseCalendarObject(e));
+	}
+
+	/**
+	 * 解析日历对象为事件
+	 */
+	private parseCalendarObject(calObject: any): Event {
+		// tsdav 返回的是原始 ICS 数据，需要解析
+		const data = calObject.data || "";
+		const uid = this.extractICSField(data, "UID") || calObject.uid || "";
+		const summary = this.extractICSField(data, "SUMMARY") || "No title";
+		const description = this.extractICSField(data, "DESCRIPTION");
+		const location = this.extractICSField(data, "LOCATION");
+		const status = this.extractICSField(data, "STATUS");
+		const dtstart = this.extractICSField(data, "DTSTART");
+		const dtend = this.extractICSField(data, "DTEND");
+
+		return {
+			uid,
+			summary,
+			description,
+			start: this.parseICSDate(dtstart) || new Date(),
+			end: this.parseICSDate(dtend) || new Date(),
+			location,
+			status,
+		};
+	}
+
+	/**
+	 * 从 ICS 数据中提取字段
+	 */
+	private extractICSField(icsData: string, fieldName: string): string | undefined {
+		const regex = new RegExp(`^${fieldName}(?:;[^:]*)?:(.*)$`, "m");
+		const match = icsData.match(regex);
+		return match ? match[1].trim() : undefined;
+	}
+
+	/**
+	 * 解析 ICS 日期格式
+	 */
+	private parseICSDate(dateStr: string | undefined): Date | null {
+		if (!dateStr) return null;
+		// 处理格式如 20250116T120000Z 或 20250116
+		const cleaned = dateStr.replace(/[^0-9TZ]/g, "");
+		if (cleaned.length >= 8) {
+			const year = parseInt(cleaned.substring(0, 4));
+			const month = parseInt(cleaned.substring(4, 6)) - 1;
+			const day = parseInt(cleaned.substring(6, 8));
+			const hour = cleaned.length >= 11 ? parseInt(cleaned.substring(9, 11)) : 0;
+			const minute = cleaned.length >= 13 ? parseInt(cleaned.substring(11, 13)) : 0;
+			const second = cleaned.length >= 15 ? parseInt(cleaned.substring(13, 15)) : 0;
+
+			if (cleaned.endsWith("Z")) {
+				return new Date(Date.UTC(year, month, day, hour, minute, second));
+			}
+			return new Date(year, month, day, hour, minute, second);
+		}
+		return null;
 	}
 
 	/**
@@ -140,16 +191,18 @@ export class CalDAVClient {
 
 		console.log(`➕ Creating event: ${eventData.summary}...`);
 
+		const uid = `${Date.now()}@tasknotes-mvp`;
+
 		const created = await this.client.createCalendarObject({
-			calendarUrl: calendarHref,
-			iCalendarString: this.generateICS(eventData),
-			filename: `${Date.now()}.ics`,
+			calendar: { url: calendarHref },
+			iCalString: this.generateICS({ ...eventData, uid }),
+			filename: `${uid}.ics`,
 		});
 
-		console.log(`✅ Event created with UID: ${created.uid}\n`);
+		console.log(`✅ Event created with UID: ${uid}\n`);
 
 		return {
-			uid: created.uid,
+			uid,
 			summary: eventData.summary,
 			description: eventData.description,
 			start: eventData.start,
@@ -170,18 +223,24 @@ export class CalDAVClient {
 
 		// 获取事件对象
 		const events = await this.client.fetchCalendarObjects({
-			calendarUrl: calendarHref,
+			calendar: { url: calendarHref },
 		});
 
-		const eventToDelete = events.find((e: any) => e.uid === eventUid);
+		const eventToDelete = events.find((e: any) => {
+			const data = e.data || "";
+			const uid = this.extractICSField(data, "UID");
+			return uid === eventUid;
+		});
 
 		if (!eventToDelete) {
 			throw new Error(`Event ${eventUid} not found`);
 		}
 
 		await this.client.deleteCalendarObject({
-			calendarUrl: calendarHref,
-			calendarObject: eventToDelete,
+			calendarObject: {
+				url: eventToDelete.url,
+				etag: eventToDelete.etag,
+			},
 		});
 
 		console.log(`✅ Event deleted\n`);
@@ -209,31 +268,40 @@ export class CalDAVClient {
 
 		// 获取当前事件
 		const events = await this.client.fetchCalendarObjects({
-			calendarUrl: calendarHref,
+			calendar: { url: calendarHref },
 		});
 
-		const eventToUpdate = events.find((e: any) => e.uid === eventUid);
+		const eventToUpdate = events.find((e: any) => {
+			const data = e.data || "";
+			const uid = this.extractICSField(data, "UID");
+			return uid === eventUid;
+		});
 
 		if (!eventToUpdate) {
 			throw new Error(`Event ${eventUid} not found`);
 		}
 
+		// 解析现有事件数据
+		const existingEvent = this.parseCalendarObject(eventToUpdate);
+
 		// 合并更新数据
 		const updatedData = {
-			summary: updates.summary || eventToUpdate.summary,
-			description: updates.description || eventToUpdate.description,
-			start: updates.start || new Date(eventToUpdate.start),
-			end: updates.end || new Date(eventToUpdate.end),
-			location: updates.location || eventToUpdate.location,
+			summary: updates.summary || existingEvent.summary,
+			description: updates.description || existingEvent.description,
+			start: updates.start || existingEvent.start,
+			end: updates.end || existingEvent.end,
+			location: updates.location || existingEvent.location,
 		};
 
 		await this.client.updateCalendarObject({
-			calendarUrl: calendarHref,
-			iCalendarString: this.generateICS({
-				...updatedData,
-				uid: eventUid,
-			} as any),
-			etag: eventToUpdate.etag,
+			calendarObject: {
+				url: eventToUpdate.url,
+				etag: eventToUpdate.etag,
+				data: this.generateICS({
+					...updatedData,
+					uid: eventUid,
+				}),
+			},
 		});
 
 		console.log(`✅ Event updated\n`);
