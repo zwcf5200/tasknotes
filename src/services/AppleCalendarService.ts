@@ -71,13 +71,10 @@ export class AppleCalendarService extends CalendarProvider {
 		}
 
 		if (!appleUsername || !applePassword) {
-			console.warn("[AppleCalendar] Credentials not configured");
 			return;
 		}
 
 		try {
-			console.log("[AppleCalendar] Connecting to iCloud CalDAV...");
-
 			this.client = await createDAVClient({
 				serverUrl: "https://caldav.icloud.com",
 				credentials: {
@@ -89,7 +86,6 @@ export class AppleCalendarService extends CalendarProvider {
 			});
 
 			this.isInitialized = true;
-			console.log("[AppleCalendar] Connected successfully");
 
 			// Fetch calendars and events
 			await this.refreshAllCalendars();
@@ -159,7 +155,6 @@ export class AppleCalendarService extends CalendarProvider {
 		for (const events of this.cache.values()) {
 			allEvents.push(...events);
 		}
-		console.log(`[AppleCalendar] getAllEvents() called, returning ${allEvents.length} events, cache size: ${this.cache.size}`);
 		return allEvents;
 	}
 
@@ -190,23 +185,17 @@ export class AppleCalendarService extends CalendarProvider {
 		try {
 			// First, fetch calendar list
 			await this.listCalendars();
-			console.log("[AppleCalendar] Available calendars:", this.availableCalendars.map(c => ({ id: c.id, name: c.summary })));
 
 			const enabledCalendarIds = this.getEnabledCalendarIds();
-			console.log("[AppleCalendar] Enabled calendar IDs:", enabledCalendarIds);
 
 			for (const calendar of this.availableCalendars) {
 				if (!enabledCalendarIds.includes(calendar.id)) {
-					console.log(`[AppleCalendar] Skipping disabled calendar: ${calendar.summary}`);
 					continue;
 				}
 
-				console.log(`[AppleCalendar] Fetching events from: ${calendar.summary}`);
 				await this.fetchCalendarEvents(calendar.id);
 			}
 
-			const totalEvents = this.getAllEvents().length;
-			console.log(`[AppleCalendar] Total events in cache: ${totalEvents}`);
 			this.emit("data-changed");
 		} catch (error) {
 			console.error("[AppleCalendar] Failed to refresh calendars:", error);
@@ -227,8 +216,6 @@ export class AppleCalendarService extends CalendarProvider {
 			const endTime = new Date(now);
 			endTime.setDate(now.getDate() + DEFAULT_FUTURE_DAYS);
 
-			console.log(`[AppleCalendar] Fetching events from ${startTime.toISOString()} to ${endTime.toISOString()}`);
-
 			const calendarObjects = await this.client.fetchCalendarObjects({
 				calendar: { url: calendarUrl },
 				timeRange: {
@@ -237,21 +224,15 @@ export class AppleCalendarService extends CalendarProvider {
 				},
 			});
 
-			console.log(`[AppleCalendar] Received ${calendarObjects.length} calendar objects from server`);
-
 			const events: ICSEvent[] = [];
 
 			for (const calObject of calendarObjects) {
 				const event = this.parseCalendarObject(calObject, calendarUrl);
 				if (event) {
-					console.log(`[AppleCalendar] Parsed event: "${event.title}" on ${event.start}`);
 					events.push(event);
-				} else {
-					console.log(`[AppleCalendar] Failed to parse calendar object:`, calObject.data?.substring(0, 200));
 				}
 			}
 
-			console.log(`[AppleCalendar] Successfully parsed ${events.length} events`);
 			this.cache.set(calendarUrl, events);
 		} catch (error) {
 			console.error(`[AppleCalendar] Failed to fetch events from ${calendarUrl}:`, error);

@@ -71,17 +71,7 @@ export class AppleTaskCalendarSyncService {
 		const settings = this.plugin.settings.appleCalendarExport;
 		const enabled = settings.enabled && settings.syncTasksEnabled;
 		const hasTargetCalendar = !!settings.targetCalendarId;
-		// Check if Apple Calendar is connected
 		const isConnected = this.appleCalendarService.isConnected();
-
-		console.log("[AppleTaskCalendarSync] isEnabled check:", {
-			settingsEnabled: settings.enabled,
-			syncTasksEnabled: settings.syncTasksEnabled,
-			hasTargetCalendar,
-			targetCalendarId: settings.targetCalendarId,
-			isConnected,
-			result: enabled && hasTargetCalendar && isConnected,
-		});
 
 		return enabled && hasTargetCalendar && isConnected;
 	}
@@ -139,7 +129,6 @@ export class AppleTaskCalendarSyncService {
 	private async saveTaskEventId(taskPath: string, eventUid: string): Promise<void> {
 		const file = this.plugin.app.vault.getAbstractFileByPath(taskPath);
 		if (!(file instanceof TFile)) {
-			console.warn(`[AppleTaskCalendarSync] Cannot save event ID: file not found at ${taskPath}`);
 			return;
 		}
 
@@ -155,9 +144,6 @@ export class AppleTaskCalendarSyncService {
 	private async removeTaskEventId(taskPath: string): Promise<void> {
 		const file = this.plugin.app.vault.getAbstractFileByPath(taskPath);
 		if (!(file instanceof TFile)) {
-			console.warn(
-				`[AppleTaskCalendarSync] Cannot remove event ID: file not found at ${taskPath}`
-			);
 			return;
 		}
 
@@ -409,10 +395,6 @@ export class AppleTaskCalendarSyncService {
 		try {
 			const eventData = this.taskToCalendarEvent(task);
 			if (!eventData) {
-				console.warn(
-					"[AppleTaskCalendarSync] Could not convert task to event:",
-					task.path
-				);
 				return;
 			}
 
@@ -447,10 +429,6 @@ export class AppleTaskCalendarSyncService {
 				error.message?.includes("Not Found");
 
 			if (isNotFoundError && existingEventUid) {
-				console.log(
-					"[AppleTaskCalendarSync] Event not found, clearing stale link and recreating:",
-					task.path
-				);
 				// Clear the stale link and retry as create
 				await this.removeTaskEventId(task.path);
 				// Retry without the link - refetch task to get updated version
@@ -712,10 +690,7 @@ export class AppleTaskCalendarSyncService {
 						task.appleCalendarEventId
 					);
 				} catch (error) {
-					console.warn(
-						`[AppleTaskCalendarSync] Failed to delete event for ${task.path}:`,
-						error
-					);
+					// Ignore errors when deleting events
 				}
 			}
 
