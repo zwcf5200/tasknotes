@@ -640,6 +640,16 @@ export default class TaskNotesPlugin extends Plugin {
 				// This triggers the actual data fetching and will emit data-changed
 				await this.microsoftCalendarService.initialize();
 
+				// Apple Calendar
+				this.appleCalendarService.on("data-changed", () => {
+					// Trigger calendar view refreshes when Apple Calendar events change
+					this.notifyDataChanged(undefined, false, true);
+				});
+
+				// Initialize Apple Calendar service (instance already created in onload)
+				// This triggers the actual data fetching and will emit data-changed
+				await this.appleCalendarService.initialize();
+
 				// Initialize HTTP API service if enabled (desktop only)
 				await this.initializeHTTPAPI();
 

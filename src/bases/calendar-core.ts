@@ -54,6 +54,7 @@ export interface CalendarEvent {
 		subscriptionName?: string;
 		isGoogleCalendar?: boolean; // For Google Calendar events
 		isMicrosoftCalendar?: boolean; // For Microsoft Calendar events
+		isAppleCalendar?: boolean; // For Apple Calendar events
 		timeEntryIndex?: number;
 		originalDate?: string; // For timeblock events - tracks original date for move operations
 	};
@@ -541,9 +542,10 @@ export function createTimeEntryEvents(task: TaskInfo, plugin: TaskNotesPlugin): 
  */
 export function createICSEvent(icsEvent: ICSEvent, plugin: TaskNotesPlugin): CalendarEvent | null {
 	try {
-		// Check if this is a Google Calendar or Microsoft Calendar event
+		// Check if this is a Google Calendar, Microsoft Calendar, or Apple Calendar event
 		const isGoogleCalendar = icsEvent.subscriptionId.startsWith("google-");
 		const isMicrosoftCalendar = icsEvent.subscriptionId.startsWith("microsoft-");
+		const isAppleCalendar = icsEvent.subscriptionId.startsWith("apple-");
 
 		let backgroundColor: string;
 		let borderColor: string;
@@ -562,6 +564,12 @@ export function createICSEvent(icsEvent: ICSEvent, plugin: TaskNotesPlugin): Cal
 			backgroundColor = hexToRgba(borderColor, 0.2);
 			textColor = getEventTextColor(true); // Use theme-appropriate text color
 			subscriptionName = "Microsoft Calendar";
+		} else if (isAppleCalendar) {
+			// Apple Calendar event - use event's color if available
+			borderColor = icsEvent.color || "#007AFF"; // Default to Apple Blue if no color
+			backgroundColor = hexToRgba(borderColor, 0.2);
+			textColor = getEventTextColor(true); // Use theme-appropriate text color
+			subscriptionName = "Apple Calendar";
 		} else {
 			// ICS subscription event - use subscription settings
 			const subscription = plugin.icsSubscriptionService
@@ -587,13 +595,14 @@ export function createICSEvent(icsEvent: ICSEvent, plugin: TaskNotesPlugin): Cal
 			backgroundColor: backgroundColor,
 			borderColor: borderColor,
 			textColor: textColor,
-			editable: isGoogleCalendar || isMicrosoftCalendar, // Google and Microsoft Calendar events are editable, ICS subscriptions are not
+			editable: isGoogleCalendar || isMicrosoftCalendar || isAppleCalendar, // Provider calendar events are editable, ICS subscriptions are not
 			extendedProps: {
 				icsEvent: icsEvent,
 				eventType: "ics",
 				subscriptionName: subscriptionName,
 				isGoogleCalendar: isGoogleCalendar,
 				isMicrosoftCalendar: isMicrosoftCalendar,
+				isAppleCalendar: isAppleCalendar,
 			},
 		};
 	} catch (error) {

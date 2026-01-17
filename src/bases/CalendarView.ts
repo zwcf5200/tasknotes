@@ -1,6 +1,6 @@
 import TaskNotesPlugin from "../main";
 import { BasesViewBase } from "./BasesViewBase";
-import { TaskInfo } from "../types";
+import { TaskInfo, EVENT_DATA_CHANGED } from "../types";
 import { identifyTaskNotesFromBasesData } from "./helpers";
 import { Calendar, CalendarOptions } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -164,6 +164,7 @@ export class CalendarView extends BasesViewBase {
 	private icsCalendarToggles = new Map<string, boolean>();
 	private googleCalendarToggles = new Map<string, boolean>();
 	private microsoftCalendarToggles = new Map<string, boolean>();
+	private appleCalendarToggles = new Map<string, boolean>();
 	private configLoaded = false; // Track if we've successfully loaded config
 
 	constructor(controller: any, containerEl: HTMLElement, plugin: TaskNotesPlugin) {
@@ -230,6 +231,16 @@ export class CalendarView extends BasesViewBase {
 		this._previousConfigSnapshot = this.getConfigSnapshot();
 		// Call parent onload which sets up container and listeners
 		super.onload();
+		
+		// Listen for calendar data changes (from Google, Microsoft, Apple Calendar services)
+		this.registerEvent(
+			this.plugin.emitter.on(EVENT_DATA_CHANGED, () => {
+				// Trigger calendar refetch when external calendar data changes
+				if (this.calendar) {
+					this.calendar.refetchEvents();
+				}
+			})
+		);
 	}
 
 	/**
@@ -371,6 +382,13 @@ export class CalendarView extends BasesViewBase {
 			}
 		}
 
+		// Include Apple calendar toggles
+		if (this.plugin.appleCalendarService) {
+			for (const cal of this.plugin.appleCalendarService.getAvailableCalendars()) {
+				values.push(this.config.get(`showAppleCalendar_${cal.id}`));
+			}
+		}
+
 		return JSON.stringify(values);
 	}
 
@@ -485,6 +503,15 @@ export class CalendarView extends BasesViewBase {
 				for (const cal of calendars) {
 					const key = `showMicrosoftCalendar_${cal.id}`;
 					this.microsoftCalendarToggles.set(cal.id, this.config.get(key) ?? true);
+				}
+			}
+
+			// Apple calendar toggles
+			if (this.plugin.appleCalendarService) {
+				const calendars = this.plugin.appleCalendarService.getAvailableCalendars();
+				for (const cal of calendars) {
+					const key = `showAppleCalendar_${cal.id}`;
+					this.appleCalendarToggles.set(cal.id, this.config.get(key) ?? true);
 				}
 			}
 		} catch (e) {
@@ -737,6 +764,13 @@ export class CalendarView extends BasesViewBase {
 								await this.plugin.microsoftCalendarService.refreshAllCalendars();
 							}
 
+							// Refresh Apple Calendar events
+							if (this.plugin.appleCalendarService) {
+								console.log("[CalendarView] Before Apple refresh, cache size:", this.plugin.appleCalendarService.getAllEvents().length);
+								await this.plugin.appleCalendarService.refresh();
+								console.log("[CalendarView] After Apple refresh, cache size:", this.plugin.appleCalendarService.getAllEvents().length);
+							}
+
 							// Refetch calendar events to show updated data
 							if (this.calendar) {
 								this.calendar.refetchEvents();
@@ -977,6 +1011,12 @@ export class CalendarView extends BasesViewBase {
 			allEvents.push(...microsoftEvents);
 		}
 
+		// Add Apple Calendar events
+		if (this.plugin.appleCalendarService) {
+			const appleEvents = await this.buildAppleCalendarEvents();
+			allEvents.push(...appleEvents);
+		}
+
 		return allEvents;
 	}
 
@@ -1107,6 +1147,51 @@ export class CalendarView extends BasesViewBase {
 			}
 		}
 
+		return events;
+	}
+
+	private async buildAppleCalendarEvents(): Promise<any[]> {
+		if (!this.plugin.appleCalendarService) {
+			console.log("[CalendarView] Apple Calendar service not available");
+			return [];
+		}
+
+		const events: any[] = [];
+		const service = this.plugin.appleCalendarService;
+		const allAppleEvents = service.getAllEvents();
+		console.log(`[CalendarView] Building Apple Calendar events, total in cache: ${allAppleEvents.length}`);
+		console.log(`[CalendarView] Service connected: ${service.isConnected()}`);
+		console.log(`[CalendarView] Apple calendar toggles:`, Object.fromEntries(this.appleCalendarToggles));
+
+		for (const icsEvent of allAppleEvents) {
+			// Extract short calendar ID from subscriptionId (format: "apple-{shortId}")
+			const shortCalendarId = icsEvent.subscriptionId.replace("apple-", "");
+			
+			// Find if any toggle key contains this short ID (toggles use full URL as key)
+			let isEnabled = true; // Default to enabled
+			for (const [fullUrl, enabled] of this.appleCalendarToggles.entries()) {
+				if (fullUrl.includes(shortCalendarId)) {
+					isEnabled = enabled;
+					break;
+				}
+			}
+			
+			if (!isEnabled) {
+				console.log(`[CalendarView] Skipping disabled Apple event: ${icsEvent.title}`);
+				continue;
+			}
+
+			// Let FullCalendar handle date filtering
+			const calendarEvent = createICSEvent(icsEvent, this.plugin);
+			if (calendarEvent) {
+				console.log(`[CalendarView] Added Apple event: ${icsEvent.title} on ${icsEvent.start}`);
+				events.push(calendarEvent);
+			} else {
+				console.log(`[CalendarView] Failed to create calendar event for: ${icsEvent.title}`);
+			}
+		}
+
+		console.log(`[CalendarView] Total Apple events to display: ${events.length}`);
 		return events;
 	}
 
