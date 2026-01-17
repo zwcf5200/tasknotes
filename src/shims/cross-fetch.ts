@@ -7,6 +7,9 @@
 
 import { requestUrl } from "obsidian";
 
+// Status codes that must not have a body per HTTP spec
+const NULL_BODY_STATUS = [101, 103, 204, 205, 304];
+
 /**
  * Fetch implementation using Obsidian's requestUrl API
  */
@@ -36,8 +39,11 @@ async function obsidianFetch(
 			}
 		}
 
+		// Status codes like 204 (No Content) must not have a body
+		const responseBody = NULL_BODY_STATUS.includes(response.status) ? null : response.text;
+
 		// Create a Response-like object
-		return new Response(response.text, {
+		return new Response(responseBody, {
 			status: response.status,
 			statusText: response.status >= 200 && response.status < 300 ? "OK" : "Error",
 			headers: responseHeaders,

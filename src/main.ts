@@ -98,6 +98,8 @@ import { AppleCalendarService } from "./services/AppleCalendarService";
 import { LicenseService } from "./services/LicenseService";
 import { CalendarProviderRegistry } from "./services/CalendarProvider";
 import { TaskCalendarSyncService } from "./services/TaskCalendarSyncService";
+import { AppleTaskCalendarSyncService } from "./services/AppleTaskCalendarSyncService";
+import { AppleTimeEntrySyncService } from "./services/AppleTimeEntrySyncService";
 
 interface TranslatedCommandDefinition {
 	id: string;
@@ -221,6 +223,10 @@ export default class TaskNotesPlugin extends Plugin {
 
 	// Task-to-Google Calendar sync service
 	taskCalendarSyncService: TaskCalendarSyncService;
+
+	// Apple Calendar sync services
+	appleTaskCalendarSyncService: AppleTaskCalendarSyncService;
+	appleTimeEntrySyncService: AppleTimeEntrySyncService;
 
 	// Bases filter converter for exporting saved views
 	basesFilterConverter: import("./services/BasesFilterConverter").BasesFilterConverter;
@@ -649,6 +655,16 @@ export default class TaskNotesPlugin extends Plugin {
 				// Initialize Apple Calendar service (instance already created in onload)
 				// This triggers the actual data fetching and will emit data-changed
 				await this.appleCalendarService.initialize();
+
+				// Initialize Apple Calendar sync services
+				this.appleTaskCalendarSyncService = new AppleTaskCalendarSyncService(
+					this,
+					this.appleCalendarService
+				);
+				this.appleTimeEntrySyncService = new AppleTimeEntrySyncService(
+					this,
+					this.appleCalendarService
+				);
 
 				// Initialize HTTP API service if enabled (desktop only)
 				await this.initializeHTTPAPI();
@@ -1170,6 +1186,11 @@ export default class TaskNotesPlugin extends Plugin {
 
 		if (this.microsoftCalendarService) {
 			this.microsoftCalendarService.destroy();
+		}
+
+		// Clean up Apple Calendar sync services
+		if (this.appleTaskCalendarSyncService) {
+			this.appleTaskCalendarSyncService.destroy();
 		}
 
 		// Clean up calendar provider registry

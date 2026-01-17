@@ -1151,6 +1151,19 @@ export async function handleTimeEntryCreation(
 						timeEntries: updatedTimeEntries,
 					});
 
+					// Sync time entry to Apple Calendar if enabled
+					if (
+						plugin.appleTimeEntrySyncService?.isEnabled() &&
+						plugin.settings.appleCalendarExport.syncTimeEntriesEnabled
+					) {
+						const timeEntryIndex = updatedTimeEntries.length - 1;
+						plugin.appleTimeEntrySyncService
+							.syncTimeEntryToCalendar(selectedTask, newEntry, timeEntryIndex)
+							.catch((error) => {
+								console.warn("Failed to sync time entry to Apple Calendar:", error);
+							});
+					}
+
 					// Note: updateTask in TaskService already triggers EVENT_TASK_UPDATED internally
 					// We just need to trigger EVENT_DATA_CHANGED
 						plugin.emitter.trigger(EVENT_DATA_CHANGED);

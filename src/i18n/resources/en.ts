@@ -1737,6 +1737,123 @@ export const en: TranslationTree = {
 				helpText:
 					"Connect your iCloud calendar to sync events. Requires an app-specific password from your Apple ID settings.",
 			},
+			appleCalendarExport: {
+				header: "Apple Calendar Task Sync",
+				description:
+					"Automatically sync tasks to Apple Calendar when they have a scheduled or due date.",
+				enable: {
+					name: "Enable Apple Calendar sync",
+					description:
+						"When enabled, tasks will be synced to Apple Calendar based on the settings below.",
+				},
+				targetCalendar: {
+					name: "Target calendar",
+					description: "Select which Apple Calendar to sync tasks to.",
+					placeholder: "Select a calendar...",
+					connectFirst: "Connect Apple Calendar first",
+				},
+				taskSyncSettings: {
+					header: "Task Sync Settings",
+				},
+				syncTasks: {
+					name: "Sync tasks",
+					description: "Enable syncing tasks to Apple Calendar.",
+				},
+				syncTrigger: {
+					name: "Sync trigger",
+					description: "Which task date should trigger calendar event creation.",
+					options: {
+						scheduled: "Scheduled date",
+						due: "Due date",
+						both: "Either date",
+					},
+				},
+				allDayEvents: {
+					name: "Create as all-day events",
+					description:
+						"When enabled, tasks will be created as all-day events regardless of time.",
+				},
+				defaultDuration: {
+					name: "Default event duration (minutes)",
+					description: "Duration for timed events when task has no time estimate.",
+				},
+				eventTitleTemplate: {
+					name: "Event title template",
+					description:
+						"Template for event titles. Use {{title}}, {{status}}, {{priority}}, {{due}}, {{scheduled}}.",
+					placeholder: "{{title}}",
+				},
+				includeDescription: {
+					name: "Include task description",
+					description:
+						"Include task metadata (priority, status, tags, etc.) in event description.",
+				},
+				includeObsidianLink: {
+					name: "Include Obsidian link",
+					description:
+						"Include a link back to the task in Obsidian in the event description.",
+				},
+				automaticSyncBehavior: {
+					header: "Automatic Sync Behavior",
+				},
+				syncOnCreate: {
+					name: "Sync on task create",
+					description: "Automatically sync when a new task is created.",
+				},
+				syncOnUpdate: {
+					name: "Sync on task update",
+					description: "Automatically sync when a task is updated.",
+				},
+				syncOnComplete: {
+					name: "Sync on task complete",
+					description: "Update the calendar event when a task is completed.",
+				},
+				syncOnDelete: {
+					name: "Sync on task delete",
+					description: "Delete the calendar event when a task is deleted.",
+				},
+				timeEntrySyncSettings: {
+					header: "Time Entry Sync Settings",
+				},
+				syncTimeEntries: {
+					name: "Sync time entries",
+					description: "Sync completed time entries to Apple Calendar as events.",
+				},
+				timeEntryTitleTemplate: {
+					name: "Time entry title template",
+					description:
+						"Template for time entry event titles. Use {{taskTitle}}, {{description}}, {{duration}}.",
+					placeholder: "⏱ {{taskTitle}}",
+				},
+				timeEntryIncludeDescription: {
+					name: "Include time entry description",
+					description: "Include task info and duration in time entry event description.",
+				},
+				manualSyncActions: {
+					header: "Manual Sync Actions",
+				},
+				syncAllTasks: {
+					name: "Sync all tasks now",
+					description: "Manually sync all eligible tasks to Apple Calendar.",
+					buttonText: "Sync All",
+				},
+				unlinkAllTasks: {
+					name: "Unlink all tasks",
+					description:
+						"Remove Apple Calendar event links from all tasks (events are not deleted).",
+					buttonText: "Unlink All",
+					confirmTitle: "Unlink All Tasks",
+					confirmMessage:
+						"This will remove the Apple Calendar event link from all tasks. The calendar events themselves will not be deleted. Continue?",
+					confirmButtonText: "Unlink All",
+				},
+				notices: {
+					notEnabledOrConfigured:
+						"Apple Calendar sync is not enabled or configured.",
+					serviceNotAvailable: "Apple Calendar sync service is not available.",
+					syncResults: "Synced: {synced}, Failed: {failed}, Skipped: {skipped}",
+				},
+			},
 			googleCalendarExport: {
 				header: "Export Tasks to Google Calendar",
 				description:

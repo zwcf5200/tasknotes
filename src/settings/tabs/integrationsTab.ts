@@ -1254,6 +1254,335 @@ export function renderIntegrationsTab(
 		}
 	);
 
+	// Apple Calendar Task Export Section
+	createSettingGroup(
+		container,
+		{
+			heading: translate("settings.integrations.appleCalendarExport.header"),
+			description: translate("settings.integrations.appleCalendarExport.description"),
+		},
+		(group) => {
+			// Check if Apple Calendar is connected
+			const isAppleConnected = () => plugin.appleCalendarService?.isConnected() ?? false;
+
+			// Master toggle
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.enable.name"),
+					desc: translate("settings.integrations.appleCalendarExport.enable.description"),
+					getValue: () => plugin.settings.appleCalendarExport.enabled,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.enabled = value;
+						save();
+					},
+				})
+			);
+
+			// Target calendar dropdown
+			group.addSetting((setting) => {
+				setting.setName(translate("settings.integrations.appleCalendarExport.targetCalendar.name"));
+				setting.setDesc(translate("settings.integrations.appleCalendarExport.targetCalendar.description"));
+
+				const dropdown = setting.controlEl.createEl("select", {
+					cls: "dropdown",
+				});
+				dropdown.style.width = "200px";
+
+				// Add placeholder option
+				dropdown.createEl("option", {
+					text: translate("settings.integrations.appleCalendarExport.targetCalendar.placeholder"),
+					value: "",
+				});
+
+				// Populate calendars if connected
+				const populateAppleCalendars = () => {
+					// Clear existing options except placeholder
+					while (dropdown.options.length > 1) {
+						dropdown.remove(1);
+					}
+
+					if (isAppleConnected()) {
+						const calendars = plugin.appleCalendarService.getAvailableCalendars();
+						for (const cal of calendars) {
+							const option = dropdown.createEl("option", {
+								text: cal.summary,
+								value: cal.id,
+							});
+							if (cal.id === plugin.settings.appleCalendarExport.targetCalendarId) {
+								option.selected = true;
+							}
+						}
+					} else {
+						dropdown.createEl("option", {
+							text: translate("settings.integrations.appleCalendarExport.targetCalendar.connectFirst"),
+							value: "",
+						});
+					}
+				};
+
+				populateAppleCalendars();
+
+				dropdown.addEventListener("change", async () => {
+					plugin.settings.appleCalendarExport.targetCalendarId = dropdown.value;
+					save();
+				});
+
+				return setting;
+			});
+
+			// Task sync settings header
+			group.addSetting((setting) => {
+				setting.setName(translate("settings.integrations.appleCalendarExport.taskSyncSettings.header"));
+				setting.setHeading();
+			});
+
+			// Sync tasks enabled
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncTasks.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncTasks.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncTasksEnabled,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncTasksEnabled = value;
+						save();
+					},
+				})
+			);
+
+			// Sync trigger
+			group.addSetting((setting) =>
+				configureDropdownSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncTrigger.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncTrigger.description"),
+					options: [
+						{ value: "scheduled", label: translate("settings.integrations.appleCalendarExport.syncTrigger.options.scheduled") },
+						{ value: "due", label: translate("settings.integrations.appleCalendarExport.syncTrigger.options.due") },
+						{ value: "both", label: translate("settings.integrations.appleCalendarExport.syncTrigger.options.both") },
+					],
+					getValue: () => plugin.settings.appleCalendarExport.taskSyncTrigger,
+					setValue: async (value: string) => {
+						plugin.settings.appleCalendarExport.taskSyncTrigger = value as "scheduled" | "due" | "both";
+						save();
+					},
+				})
+			);
+
+			// Create as all-day
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.allDayEvents.name"),
+					desc: translate("settings.integrations.appleCalendarExport.allDayEvents.description"),
+					getValue: () => plugin.settings.appleCalendarExport.taskCreateAsAllDay,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.taskCreateAsAllDay = value;
+						save();
+					},
+				})
+			);
+
+			// Default duration
+			group.addSetting((setting) =>
+				configureNumberSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.defaultDuration.name"),
+					desc: translate("settings.integrations.appleCalendarExport.defaultDuration.description"),
+					getValue: () => plugin.settings.appleCalendarExport.taskDefaultEventDuration,
+					setValue: async (value: number) => {
+						plugin.settings.appleCalendarExport.taskDefaultEventDuration = value;
+						save();
+					},
+					min: 15,
+					max: 480,
+				})
+			);
+
+			// Event title template
+			group.addSetting((setting) =>
+				configureTextSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.eventTitleTemplate.name"),
+					desc: translate("settings.integrations.appleCalendarExport.eventTitleTemplate.description"),
+					placeholder: translate("settings.integrations.appleCalendarExport.eventTitleTemplate.placeholder"),
+					getValue: () => plugin.settings.appleCalendarExport.taskEventTitleTemplate,
+					setValue: async (value: string) => {
+						plugin.settings.appleCalendarExport.taskEventTitleTemplate = value || "{{title}}";
+						save();
+					},
+				})
+			);
+
+			// Include description
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.includeDescription.name"),
+					desc: translate("settings.integrations.appleCalendarExport.includeDescription.description"),
+					getValue: () => plugin.settings.appleCalendarExport.taskIncludeDescription,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.taskIncludeDescription = value;
+						save();
+					},
+				})
+			);
+
+			// Include Obsidian link
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.includeObsidianLink.name"),
+					desc: translate("settings.integrations.appleCalendarExport.includeObsidianLink.description"),
+					getValue: () => plugin.settings.appleCalendarExport.taskIncludeObsidianLink,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.taskIncludeObsidianLink = value;
+						save();
+					},
+				})
+			);
+
+			// Automatic sync behavior header
+			group.addSetting((setting) => {
+				setting.setName(translate("settings.integrations.appleCalendarExport.automaticSyncBehavior.header"));
+				setting.setHeading();
+			});
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncOnCreate.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncOnCreate.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncOnTaskCreate,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncOnTaskCreate = value;
+						save();
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncOnUpdate.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncOnUpdate.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncOnTaskUpdate,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncOnTaskUpdate = value;
+						save();
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncOnComplete.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncOnComplete.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncOnTaskComplete,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncOnTaskComplete = value;
+						save();
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncOnDelete.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncOnDelete.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncOnTaskDelete,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncOnTaskDelete = value;
+						save();
+					},
+				})
+			);
+
+			// Time Entry sync settings header
+			group.addSetting((setting) => {
+				setting.setName(translate("settings.integrations.appleCalendarExport.timeEntrySyncSettings.header"));
+				setting.setHeading();
+			});
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncTimeEntries.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncTimeEntries.description"),
+					getValue: () => plugin.settings.appleCalendarExport.syncTimeEntriesEnabled,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.syncTimeEntriesEnabled = value;
+						save();
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureTextSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.timeEntryTitleTemplate.name"),
+					desc: translate("settings.integrations.appleCalendarExport.timeEntryTitleTemplate.description"),
+					placeholder: translate("settings.integrations.appleCalendarExport.timeEntryTitleTemplate.placeholder"),
+					getValue: () => plugin.settings.appleCalendarExport.timeEntryTitleTemplate,
+					setValue: async (value: string) => {
+						plugin.settings.appleCalendarExport.timeEntryTitleTemplate = value || "⏱ {{taskTitle}}";
+						save();
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureToggleSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.timeEntryIncludeDescription.name"),
+					desc: translate("settings.integrations.appleCalendarExport.timeEntryIncludeDescription.description"),
+					getValue: () => plugin.settings.appleCalendarExport.timeEntryIncludeDescription,
+					setValue: async (value: boolean) => {
+						plugin.settings.appleCalendarExport.timeEntryIncludeDescription = value;
+						save();
+					},
+				})
+			);
+
+			// Manual sync actions header
+			group.addSetting((setting) => {
+				setting.setName(translate("settings.integrations.appleCalendarExport.manualSyncActions.header"));
+				setting.setHeading();
+			});
+
+			group.addSetting((setting) =>
+				configureButtonSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.syncAllTasks.name"),
+					desc: translate("settings.integrations.appleCalendarExport.syncAllTasks.description"),
+					buttonText: translate("settings.integrations.appleCalendarExport.syncAllTasks.buttonText"),
+					onClick: async () => {
+						if (!plugin.appleTaskCalendarSyncService?.isEnabled()) {
+							new Notice(translate("settings.integrations.appleCalendarExport.notices.notEnabledOrConfigured"));
+							return;
+						}
+						const results = await plugin.appleTaskCalendarSyncService.syncAllTasks();
+						new Notice(translate("settings.integrations.appleCalendarExport.notices.syncResults", {
+							synced: results.synced.toString(),
+							failed: results.failed.toString(),
+							skipped: results.skipped.toString(),
+						}));
+					},
+				})
+			);
+
+			group.addSetting((setting) =>
+				configureButtonSetting(setting, {
+					name: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.name"),
+					desc: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.description"),
+					buttonText: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.buttonText"),
+					onClick: async () => {
+						if (!plugin.appleTaskCalendarSyncService) {
+							new Notice(translate("settings.integrations.appleCalendarExport.notices.serviceNotAvailable"));
+							return;
+						}
+						const confirmed = await showConfirmationModal(plugin.app, {
+							title: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.confirmTitle"),
+							message: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.confirmMessage"),
+							confirmText: translate("settings.integrations.appleCalendarExport.unlinkAllTasks.confirmButtonText"),
+							isDestructive: true,
+						});
+						if (confirmed) {
+							await plugin.appleTaskCalendarSyncService.unlinkAllTasks(false);
+						}
+					},
+				})
+			);
+		}
+	);
+
 	// Calendar Subscriptions Section (ICS)
 	createSettingGroup(
 		container,

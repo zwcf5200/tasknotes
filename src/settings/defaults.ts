@@ -7,6 +7,7 @@ import {
 	ProjectAutosuggestSettings,
 	NLPTriggersConfig,
 	GoogleCalendarExportSettings,
+	AppleCalendarExportSettings,
 } from "../types/settings";
 
 /**
@@ -46,6 +47,7 @@ export const DEFAULT_FIELD_MAPPING: FieldMapping = {
 	icsEventId: "icsEventId",
 	icsEventTag: "ics_event",
 	googleCalendarEventId: "googleCalendarEventId",
+	appleCalendarEventId: "appleCalendarEventId",
 	reminders: "reminders",
 };
 
@@ -211,6 +213,29 @@ export const DEFAULT_GOOGLE_CALENDAR_EXPORT: GoogleCalendarExportSettings = {
 	defaultEventDuration: 60, // 1 hour if timed events
 	includeObsidianLink: true, // Include link back to Obsidian
 	defaultReminderMinutes: null, // No reminder by default (user opts in)
+};
+
+export const DEFAULT_APPLE_CALENDAR_EXPORT: AppleCalendarExportSettings = {
+	enabled: false, // Disabled by default - user must opt-in
+	targetCalendarId: "", // Empty = user must select a calendar (CalDAV URL)
+
+	// Task sync settings
+	syncTasksEnabled: true, // Task sync enabled when master switch is on
+	syncOnTaskCreate: true,
+	syncOnTaskUpdate: true,
+	syncOnTaskComplete: true,
+	syncOnTaskDelete: true,
+	taskSyncTrigger: "scheduled", // Default to scheduled date
+	taskEventTitleTemplate: "{{title}}", // Simple title by default
+	taskCreateAsAllDay: true, // All-day events by default
+	taskDefaultEventDuration: 60, // 1 hour if timed events
+	taskIncludeDescription: true,
+	taskIncludeObsidianLink: true, // Include link back to Obsidian
+
+	// Time Entry sync settings
+	syncTimeEntriesEnabled: false, // Disabled by default
+	timeEntryTitleTemplate: "⏱ {{taskTitle}}", // Include task title
+	timeEntryIncludeDescription: true,
 };
 
 export const DEFAULT_PROJECT_AUTOSUGGEST: ProjectAutosuggestSettings = {
@@ -413,4 +438,6 @@ export const DEFAULT_SETTINGS: TaskNotesSettings = {
 	appleCalendarSyncTokens: {},
 	// Google Calendar task export settings
 	googleCalendarExport: DEFAULT_GOOGLE_CALENDAR_EXPORT,
+	// Apple Calendar task export settings
+	appleCalendarExport: DEFAULT_APPLE_CALENDAR_EXPORT,
 };

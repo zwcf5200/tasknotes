@@ -243,6 +243,8 @@ export interface TaskNotesSettings {
 	appleCalendarSyncTokens: Record<string, string>; // Maps calendar URL to CTag
 	// Google Calendar task export settings
 	googleCalendarExport: GoogleCalendarExportSettings;
+	// Apple Calendar task export settings
+	appleCalendarExport: AppleCalendarExportSettings;
 }
 
 export interface DefaultReminder {
@@ -312,6 +314,32 @@ export interface GoogleCalendarExportSettings {
 	defaultEventDuration: number; // Duration in minutes if timed (uses timeEstimate if available)
 	includeObsidianLink: boolean; // Include obsidian:// link in event description
 	defaultReminderMinutes: number | null; // Popup reminder X minutes before event (null = no reminder)
+}
+
+/**
+ * Configuration for exporting tasks to Apple Calendar (iCloud CalDAV)
+ */
+export interface AppleCalendarExportSettings {
+	enabled: boolean; // Master enable/disable for Apple Calendar sync
+	targetCalendarId: string; // Which calendar to create events in (CalDAV URL)
+
+	// Task sync settings
+	syncTasksEnabled: boolean; // Whether to sync tasks
+	syncOnTaskCreate: boolean; // Auto-sync when task is created
+	syncOnTaskUpdate: boolean; // Auto-sync when task is updated
+	syncOnTaskComplete: boolean; // Update event when task is completed
+	syncOnTaskDelete: boolean; // Delete event when task is deleted
+	taskSyncTrigger: "scheduled" | "due" | "both"; // Which date triggers event creation
+	taskEventTitleTemplate: string; // Template for event title
+	taskCreateAsAllDay: boolean; // Create as all-day events vs timed
+	taskDefaultEventDuration: number; // Duration in minutes if timed
+	taskIncludeDescription: boolean; // Include task details in event description
+	taskIncludeObsidianLink: boolean; // Include obsidian:// link in event description
+
+	// Time Entry sync settings
+	syncTimeEntriesEnabled: boolean; // Whether to sync time entries
+	timeEntryTitleTemplate: string; // Template for time entry event title
+	timeEntryIncludeDescription: boolean; // Include description in event
 }
 
 export interface CalendarViewSettings {

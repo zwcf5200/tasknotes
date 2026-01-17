@@ -457,6 +457,22 @@ export class TaskService {
 				});
 			}
 
+			// Sync to Apple Calendar if enabled (fire-and-forget to avoid blocking modal)
+			const appleService = this.plugin.appleTaskCalendarSyncService;
+			const appleSettings = this.plugin.settings.appleCalendarExport;
+			console.log("[TaskService] Apple Calendar sync check:", {
+				serviceExists: !!appleService,
+				isEnabled: appleService?.isEnabled(),
+				syncOnTaskCreate: appleSettings?.syncOnTaskCreate,
+			});
+
+			if (appleService?.isEnabled() && appleSettings.syncOnTaskCreate) {
+				console.log("[TaskService] Triggering Apple Calendar sync for new task:", taskInfo.path);
+				appleService.syncTaskToCalendar(taskInfo).catch((error) => {
+					console.warn("Failed to sync task to Apple Calendar:", error);
+				});
+			}
+
 			return { file, taskInfo };
 		} catch (error) {
 			const errorMessage = error instanceof Error ? error.message : String(error);
@@ -835,6 +851,26 @@ export class TaskService {
 				});
 			}
 
+			// Sync to Apple Calendar if enabled (fire-and-forget to avoid blocking modal)
+			if (this.plugin.appleTaskCalendarSyncService?.isEnabled()) {
+				const wasCompleted = this.plugin.statusManager.isCompletedStatus(task.status);
+				const isCompleted =
+					property === "status" && this.plugin.statusManager.isCompletedStatus(value);
+
+				const syncPromise =
+					property === "status" && !wasCompleted && isCompleted
+						? this.plugin.appleTaskCalendarSyncService.completeTaskInCalendar(
+								updatedTask as TaskInfo
+							)
+						: this.plugin.appleTaskCalendarSyncService.updateTaskInCalendar(
+								updatedTask as TaskInfo
+							);
+
+				syncPromise.catch((error) => {
+					console.warn("Failed to sync task update to Apple Calendar:", error);
+				});
+			}
+
 			// Handle auto-archive if status property changed
 			if (this.autoArchiveService && property === "status" && value !== task.status) {
 				try {
@@ -1075,6 +1111,27 @@ export class TaskService {
 					.updateTaskInCalendar(updatedTask, task)
 					.catch((error) => {
 						console.warn("Failed to sync unarchived task to Google Calendar:", error);
+					});
+			}
+		}
+
+		// Sync to Apple Calendar if enabled
+		// Archiving removes from calendar (archived tasks aren't synced)
+		// Unarchiving may re-add to calendar
+		if (this.plugin.appleTaskCalendarSyncService?.isEnabled()) {
+			if (updatedTask.archived && task.appleCalendarEventId) {
+				// Task is being archived - delete the calendar event
+				this.plugin.appleTaskCalendarSyncService
+					.deleteTaskFromCalendar(updatedTask)
+					.catch((error) => {
+						console.warn("Failed to delete archived task from Apple Calendar:", error);
+					});
+			} else if (!updatedTask.archived) {
+				// Task is being unarchived - sync it back if eligible
+				this.plugin.appleTaskCalendarSyncService
+					.updateTaskInCalendar(updatedTask)
+					.catch((error) => {
+						console.warn("Failed to sync unarchived task to Apple Calendar:", error);
 					});
 			}
 		}
@@ -1576,6 +1633,25 @@ export class TaskService {
 				});
 			}
 
+			// Sync to Apple Calendar if enabled (fire-and-forget to avoid blocking modal)
+			if (this.plugin.appleTaskCalendarSyncService?.isEnabled()) {
+				const wasCompleted = this.plugin.statusManager.isCompletedStatus(
+					originalTask.status
+				);
+				const isCompleted = this.plugin.statusManager.isCompletedStatus(
+					updatedTask.status
+				);
+
+				const syncPromise =
+					!wasCompleted && isCompleted
+						? this.plugin.appleTaskCalendarSyncService.completeTaskInCalendar(updatedTask)
+						: this.plugin.appleTaskCalendarSyncService.updateTaskInCalendar(updatedTask);
+
+				syncPromise.catch((error) => {
+					console.warn("Failed to sync task update to Apple Calendar:", error);
+				});
+			}
+
 			// Handle auto-archive if status changed
 			if (
 				this.autoArchiveService &&
@@ -1745,6 +1821,16 @@ export class TaskService {
 					.deleteTaskFromCalendarByPath(task.path, task.googleCalendarEventId)
 					.catch((error) => {
 						console.warn("Failed to delete task from Google Calendar:", error);
+					});
+			}
+
+			// Delete from Apple Calendar (before file deletion, so we have the event ID)
+			// Fire-and-forget to avoid blocking the delete operation
+			if (this.plugin.appleTaskCalendarSyncService?.isEnabled() && task.appleCalendarEventId) {
+				this.plugin.appleTaskCalendarSyncService
+					.deleteTaskFromCalendarByPath(task.path, task.appleCalendarEventId)
+					.catch((error) => {
+						console.warn("Failed to delete task from Apple Calendar:", error);
 					});
 			}
 
@@ -1976,6 +2062,16 @@ export class TaskService {
 				});
 		}
 
+		// Sync to Apple Calendar if enabled (scheduled date changed)
+		if (this.plugin.appleTaskCalendarSyncService?.isEnabled()) {
+			// Recurring task completion updates the scheduled date to next occurrence
+			this.plugin.appleTaskCalendarSyncService
+				.updateTaskInCalendar(updatedTask)
+				.catch((error) => {
+					console.warn("Failed to sync recurring task update to Apple Calendar:", error);
+				});
+		}
+
 		// Step 7: Return authoritative data
 		return updatedTask;
 	}
@@ -2125,6 +2221,16 @@ export class TaskService {
 				.updateTaskInCalendar(updatedTask, freshTask)
 				.catch((error) => {
 					console.warn("Failed to sync recurring task skip to Google Calendar:", error);
+				});
+		}
+
+		// Sync to Apple Calendar if enabled (scheduled date changed)
+		if (this.plugin.appleTaskCalendarSyncService?.isEnabled()) {
+			// Skipping a recurring task updates the scheduled date to next occurrence
+			this.plugin.appleTaskCalendarSyncService
+				.updateTaskInCalendar(updatedTask)
+				.catch((error) => {
+					console.warn("Failed to sync recurring task skip to Apple Calendar:", error);
 				});
 		}
 

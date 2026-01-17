@@ -457,6 +457,7 @@ export interface TaskInfo {
 	dateModified?: string; // Last modification date (ISO timestamp)
 	icsEventId?: string[]; // Links to ICS calendar event IDs
 	googleCalendarEventId?: string; // Google Calendar event ID for sync
+	appleCalendarEventId?: string; // Apple Calendar event UID for sync
 	reminders?: Reminder[]; // Task reminders
 	customProperties?: Record<string, any>; // Custom properties from Bases or other sources
 	basesData?: any; // Raw Bases data for formula computation (internal use)
@@ -479,6 +480,7 @@ export interface TimeEntry {
 	endTime?: string; // ISO timestamp, undefined if currently running
 	description?: string; // Optional description of what was worked on
 	duration?: number; // Duration in minutes (calculated or manually set)
+	appleCalendarEventId?: string; // For Apple Calendar sync (stores event UID)
 }
 
 // Reminder types
@@ -676,6 +678,7 @@ export interface FieldMapping {
 	icsEventId: string; // For linking to ICS calendar events (stored as array in frontmatter)
 	icsEventTag: string; // Tag used for ICS event-related content
 	googleCalendarEventId: string; // For Google Calendar sync (stores event ID)
+	appleCalendarEventId: string; // For Apple Calendar sync (stores event UID)
 	reminders: string; // For task reminders
 }
 

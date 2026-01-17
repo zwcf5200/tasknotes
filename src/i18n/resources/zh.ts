@@ -1826,6 +1826,123 @@ export const zh: TranslationTree = {
 				helpText:
 					"连接您的 iCloud 日历以同步事件。需要在 Apple ID 设置中获取 App 专用密码。",
 			},
+			appleCalendarExport: {
+				header: "Apple 日历任务同步",
+				description:
+					"当任务有计划日期或截止日期时，自动同步到 Apple 日历。",
+				enable: {
+					name: "启用 Apple 日历同步",
+					description:
+						"启用后，任务将根据以下设置同步到 Apple 日历。",
+				},
+				targetCalendar: {
+					name: "目标日历",
+					description: "选择要同步任务的 Apple 日历。",
+					placeholder: "选择日历...",
+					connectFirst: "请先连接 Apple 日历",
+				},
+				taskSyncSettings: {
+					header: "任务同步设置",
+				},
+				syncTasks: {
+					name: "同步任务",
+					description: "启用将任务同步到 Apple 日历。",
+				},
+				syncTrigger: {
+					name: "同步触发器",
+					description: "哪个任务日期应触发日历事件创建。",
+					options: {
+						scheduled: "计划日期",
+						due: "截止日期",
+						both: "任一日期",
+					},
+				},
+				allDayEvents: {
+					name: "创建为全天事件",
+					description:
+						"启用后，任务将创建为全天事件，无论是否有时间。",
+				},
+				defaultDuration: {
+					name: "默认事件持续时间（分钟）",
+					description: "任务没有时间估计时的定时事件持续时间。",
+				},
+				eventTitleTemplate: {
+					name: "事件标题模板",
+					description:
+						"事件标题模板。可使用 {{title}}、{{status}}、{{priority}}、{{due}}、{{scheduled}}。",
+					placeholder: "{{title}}",
+				},
+				includeDescription: {
+					name: "包含任务描述",
+					description:
+						"在事件描述中包含任务元数据（优先级、状态、标签等）。",
+				},
+				includeObsidianLink: {
+					name: "包含 Obsidian 链接",
+					description:
+						"在事件描述中包含返回 Obsidian 任务的链接。",
+				},
+				automaticSyncBehavior: {
+					header: "自动同步行为",
+				},
+				syncOnCreate: {
+					name: "创建任务时同步",
+					description: "创建新任务时自动同步。",
+				},
+				syncOnUpdate: {
+					name: "更新任务时同步",
+					description: "更新任务时自动同步。",
+				},
+				syncOnComplete: {
+					name: "完成任务时同步",
+					description: "任务完成时更新日历事件。",
+				},
+				syncOnDelete: {
+					name: "删除任务时同步",
+					description: "删除任务时删除日历事件。",
+				},
+				timeEntrySyncSettings: {
+					header: "时间条目同步设置",
+				},
+				syncTimeEntries: {
+					name: "同步时间条目",
+					description: "将已完成的时间条目同步到 Apple 日历作为事件。",
+				},
+				timeEntryTitleTemplate: {
+					name: "时间条目标题模板",
+					description:
+						"时间条目事件标题模板。可使用 {{taskTitle}}、{{description}}、{{duration}}。",
+					placeholder: "⏱ {{taskTitle}}",
+				},
+				timeEntryIncludeDescription: {
+					name: "包含时间条目描述",
+					description: "在时间条目事件描述中包含任务信息和持续时间。",
+				},
+				manualSyncActions: {
+					header: "手动同步操作",
+				},
+				syncAllTasks: {
+					name: "立即同步所有任务",
+					description: "手动将所有符合条件的任务同步到 Apple 日历。",
+					buttonText: "全部同步",
+				},
+				unlinkAllTasks: {
+					name: "取消关联所有任务",
+					description:
+						"从所有任务中删除 Apple 日历事件链接（事件不会被删除）。",
+					buttonText: "全部取消关联",
+					confirmTitle: "取消关联所有任务",
+					confirmMessage:
+						"这将从所有任务中删除 Apple 日历事件链接。日历事件本身不会被删除。继续吗？",
+					confirmButtonText: "全部取消关联",
+				},
+				notices: {
+					notEnabledOrConfigured:
+						"Apple 日历同步未启用或未配置。",
+					serviceNotAvailable: "Apple 日历同步服务不可用。",
+					syncResults: "已同步：{synced}，失败：{failed}，跳过：{skipped}",
+				},
+			},
 			httpApi: {
 				header: "HTTP API",
 				description: "启用HTTP API进行外部集成和自动化。",

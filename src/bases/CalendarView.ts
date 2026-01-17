@@ -1151,6 +1151,8 @@ export class CalendarView extends BasesViewBase {
 	}
 
 	private async buildAppleCalendarEvents(): Promise<any[]> {
+		console.log("[CalendarView] buildAppleCalendarEvents v2 called");
+		
 		if (!this.plugin.appleCalendarService) {
 			console.log("[CalendarView] Apple Calendar service not available");
 			return [];
@@ -1158,12 +1160,39 @@ export class CalendarView extends BasesViewBase {
 
 		const events: any[] = [];
 		const service = this.plugin.appleCalendarService;
+		
+		// Debug: Check service state
+		const isConnected = service.isConnected();
+		const cacheSize = service.getAllEvents().length;
+		console.log("[CalendarView] Apple Calendar service state:", {
+			isConnected,
+			cacheSize,
+			enableAppleCalendar: this.plugin.settings.enableAppleCalendar,
+		});
+
+		// If service is configured but not connected, try to reconnect
+		if (!isConnected && this.plugin.settings.enableAppleCalendar) {
+			console.log("[CalendarView] Apple Calendar service disconnected, attempting to reconnect...");
+			try {
+				await service.initialize();
+				console.log("[CalendarView] Reconnection successful, cache size:", service.getAllEvents().length);
+			} catch (error) {
+				console.error("[CalendarView] Failed to reconnect Apple Calendar:", error);
+			}
+		}
+		
 		const allAppleEvents = service.getAllEvents();
 		console.log(`[CalendarView] Building Apple Calendar events, total in cache: ${allAppleEvents.length}`);
-		console.log(`[CalendarView] Service connected: ${service.isConnected()}`);
 		console.log(`[CalendarView] Apple calendar toggles:`, Object.fromEntries(this.appleCalendarToggles));
 
 		for (const icsEvent of allAppleEvents) {
+			// Skip events created by TaskNotes (they have @tasknotes in their UID)
+			// This prevents duplicate display of synced tasks
+			if (icsEvent.id.includes("@tasknotes")) {
+				console.log(`[CalendarView] Skipping TaskNotes-synced event: ${icsEvent.title}`);
+				continue;
+			}
+
 			// Extract short calendar ID from subscriptionId (format: "apple-{shortId}")
 			const shortCalendarId = icsEvent.subscriptionId.replace("apple-", "");
 			
